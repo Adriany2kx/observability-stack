@@ -1,0 +1,358 @@
+{
+  "rule_files": [
+    "rules.yml"
+  ],
+  "evaluation_interval": "1m",
+  "tests": [
+    {
+      "name": "2 percent failures: both burn alerts",
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "http_requests_total{job=\"sample-api\",route=\"/work\",status_class=\"2xx\"}",
+          "values": "0+980x480"
+        },
+        {
+          "series": "http_requests_total{job=\"sample-api\",route=\"/work\",status_class=\"5xx\"}",
+          "values": "0+20x480"
+        },
+        {
+          "series": "up{job=\"sample-api\",instance=\"api:8080\"}",
+          "values": "1+0x480"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "7h",
+          "alertname": "AvailabilityBurnFast",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "service": "sample-api",
+                "severity": "page"
+              },
+              "exp_annotations": {
+                "summary": "Availability error budget burning above 14.4x",
+                "runbook_url": "http://localhost:3000/d/sample-api/availability?viewPanel=9"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "7h",
+          "alertname": "AvailabilityBurnSlow",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "service": "sample-api",
+                "severity": "ticket"
+              },
+              "exp_annotations": {
+                "summary": "Availability error budget burning above 6x",
+                "runbook_url": "http://localhost:3000/d/sample-api/availability?viewPanel=9"
+              }
+            }
+          ]
+        }
+      ],
+      "promql_expr_test": [
+        {
+          "expr": "slo:burn_rate:1h",
+          "eval_time": "7h",
+          "exp_samples": [
+            {
+              "labels": "{__name__=\"slo:burn_rate:1h\"}",
+              "value": 20
+            }
+          ]
+        },
+        {
+          "expr": "slo:availability:30d",
+          "eval_time": "7h",
+          "exp_samples": [
+            {
+              "labels": "{__name__=\"slo:availability:30d\"}",
+              "value": 0.98
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "0.8 percent failures: slow only",
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "http_requests_total{job=\"sample-api\",route=\"/work\",status_class=\"2xx\"}",
+          "values": "0+992x480"
+        },
+        {
+          "series": "http_requests_total{job=\"sample-api\",route=\"/work\",status_class=\"5xx\"}",
+          "values": "0+8x480"
+        },
+        {
+          "series": "up{job=\"sample-api\",instance=\"api:8080\"}",
+          "values": "1+0x480"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "7h",
+          "alertname": "AvailabilityBurnFast",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "7h",
+          "alertname": "AvailabilityBurnSlow",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "service": "sample-api",
+                "severity": "ticket"
+              },
+              "exp_annotations": {
+                "summary": "Availability error budget burning above 6x",
+                "runbook_url": "http://localhost:3000/d/sample-api/availability?viewPanel=9"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "within budget",
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "http_requests_total{job=\"sample-api\",route=\"/work\",status_class=\"2xx\"}",
+          "values": "0+999x480"
+        },
+        {
+          "series": "http_requests_total{job=\"sample-api\",route=\"/work\",status_class=\"5xx\"}",
+          "values": "0+1x480"
+        },
+        {
+          "series": "up{job=\"sample-api\",instance=\"api:8080\"}",
+          "values": "1+0x480"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "7h",
+          "alertname": "AvailabilityBurnFast",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "7h",
+          "alertname": "AvailabilityBurnSlow",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "healthy",
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "http_requests_total{job=\"sample-api\",route=\"/work\",status_class=\"2xx\"}",
+          "values": "0+1000x480"
+        },
+        {
+          "series": "http_requests_total{job=\"sample-api\",route=\"/work\",status_class=\"5xx\"}",
+          "values": "0+0x480"
+        },
+        {
+          "series": "up{job=\"sample-api\",instance=\"api:8080\"}",
+          "values": "1+0x480"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "7h",
+          "alertname": "AvailabilityBurnFast",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "7h",
+          "alertname": "AvailabilityBurnSlow",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "zero traffic",
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "http_requests_total{job=\"sample-api\",route=\"/work\",status_class=\"2xx\"}",
+          "values": "0+0x480"
+        },
+        {
+          "series": "http_requests_total{job=\"sample-api\",route=\"/work\",status_class=\"5xx\"}",
+          "values": "0+0x480"
+        },
+        {
+          "series": "up{job=\"sample-api\",instance=\"api:8080\"}",
+          "values": "1+0x480"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "7h",
+          "alertname": "AvailabilityBurnFast",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "7h",
+          "alertname": "AvailabilityBurnSlow",
+          "exp_alerts": []
+        }
+      ],
+      "promql_expr_test": [
+        {
+          "expr": "slo:availability:30d",
+          "eval_time": "7h",
+          "exp_samples": []
+        },
+        {
+          "expr": "slo:budget_remaining:30d",
+          "eval_time": "7h",
+          "exp_samples": []
+        }
+      ]
+    },
+    {
+      "name": "excluded client errors and health checks",
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "http_requests_total{job=\"sample-api\",route=\"/work\",status_class=\"2xx\"}",
+          "values": "0+1000x480"
+        },
+        {
+          "series": "http_requests_total{job=\"sample-api\",route=\"/work\",status_class=\"5xx\"}",
+          "values": "0+0x480"
+        },
+        {
+          "series": "up{job=\"sample-api\",instance=\"api:8080\"}",
+          "values": "1+0x480"
+        },
+        {
+          "series": "http_requests_total{job=\"sample-api\",route=\"/work\",status_class=\"4xx\"}",
+          "values": "0+100000x480"
+        },
+        {
+          "series": "http_requests_total{job=\"sample-api\",route=\"/healthz\",status_class=\"5xx\"}",
+          "values": "0+100000x480"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "7h",
+          "alertname": "AvailabilityBurnFast",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "7h",
+          "alertname": "AvailabilityBurnSlow",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "recovery clears both short-window gates",
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "http_requests_total{job=\"sample-api\",route=\"/work\",status_class=\"2xx\"}",
+          "values": "0+0x420 1000+1000x120"
+        },
+        {
+          "series": "http_requests_total{job=\"sample-api\",route=\"/work\",status_class=\"5xx\"}",
+          "values": "0+1000x420 420000+0x120"
+        },
+        {
+          "series": "up{job=\"sample-api\",instance=\"api:8080\"}",
+          "values": "1+0x541"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "7h35m",
+          "alertname": "AvailabilityBurnFast",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "7h35m",
+          "alertname": "AvailabilityBurnSlow",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "scrape outage and recovery",
+      "interval": "1m",
+      "input_series": [
+        {
+          "series": "up{job=\"sample-api\",instance=\"api:8080\"}",
+          "values": "1 0 0 1 1"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "1m",
+          "alertname": "ApiScrapeUnavailable",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "2m",
+          "alertname": "ApiScrapeUnavailable",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "service": "sample-api",
+                "severity": "page",
+                "job": "sample-api",
+                "instance": "api:8080"
+              },
+              "exp_annotations": {
+                "summary": "API cannot be scraped; request SLI may be incomplete",
+                "runbook_url": "http://localhost:3000/d/sample-api/availability?viewPanel=9"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "4m",
+          "alertname": "ApiScrapeUnavailable",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "missing target configuration",
+      "interval": "1m",
+      "input_series": [],
+      "alert_rule_test": [
+        {
+          "eval_time": "2m",
+          "alertname": "ApiScrapeUnavailable",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "service": "sample-api",
+                "severity": "page",
+                "job": "sample-api"
+              },
+              "exp_annotations": {
+                "summary": "API cannot be scraped; request SLI may be incomplete",
+                "runbook_url": "http://localhost:3000/d/sample-api/availability?viewPanel=9"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "fuzzy_compare": true
+}

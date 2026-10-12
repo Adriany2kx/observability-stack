@@ -1,0 +1,10 @@
+{
+  "name": "observability-stack", "version": "1.0.0", "private": true, "type": "module",
+  "scripts": {
+    "build": "tsc", "typecheck": "tsc --noEmit", "start": "node dist/src/main.js",
+    "test": "npm run build && node --test dist/test",
+    "demo": "node scripts/traffic.mjs", "rules:test": "promtool test rules prometheus/tests.yml"
+  },
+  "dependencies": { "prom-client": "15.1.3" },
+  "devDependencies": { "@types/node": "20.19.0", "typescript": "5.9.3" }
+}

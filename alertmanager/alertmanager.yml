@@ -1,0 +1,13 @@
+route:
+  receiver: local
+  group_by: [alertname, service]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+receivers:
+  - name: local
+# Alerts remain visible locally; no external messages are configured.
+inhibit_rules:
+  - source_matchers: ['alertname="AvailabilityBurnFast"']
+    target_matchers: ['alertname="AvailabilityBurnSlow"']
+    equal: [service]

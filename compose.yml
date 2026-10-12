@@ -1,0 +1,61 @@
+name: observability-stack
+services:
+  api:
+    build: .
+    image: observability-api:local
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["logs:/logs"]
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "2" }
+  prometheus:
+    image: prom/prometheus:v3.15.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=31d", "--storage.tsdb.retention.size=2GB"]
+    ports: ["127.0.0.1:9090:9090"]
+    volumes: ["./prometheus:/etc/prometheus:ro", "prometheus:/prometheus"]
+    restart: unless-stopped
+    mem_limit: 512m
+    logging: *logging
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager", "--data.retention=48h"]
+    ports: ["127.0.0.1:9093:9093"]
+    volumes: ["./alertmanager:/etc/alertmanager:ro", "alertmanager:/alertmanager"]
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: *logging
+  loki:
+    image: grafana/loki:3.5.0
+    command: ["-config.file=/etc/loki/config.yml"]
+    volumes: ["./loki:/etc/loki:ro", "loki:/loki"]
+    restart: unless-stopped
+    mem_limit: 512m
+    logging: *logging
+  alloy:
+    image: grafana/alloy:v1.20.1
+    command: ["run", "--storage.path=/var/lib/alloy", "/etc/alloy/config.alloy"]
+    volumes: ["./alloy:/etc/alloy:ro", "logs:/logs:ro", "alloy:/var/lib/alloy"]
+    restart: unless-stopped
+    mem_limit: 256m
+    logging: *logging
+  grafana:
+    image: grafana/grafana:12.0.0
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Set GRAFANA_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes: ["./grafana/provisioning:/etc/grafana/provisioning:ro", "./grafana/dashboards:/etc/grafana/dashboards:ro", "grafana:/var/lib/grafana"]
+    restart: unless-stopped
+    mem_limit: 256m
+    logging: *logging
+volumes:
+  logs:
+  prometheus:
+  alertmanager:
+  loki:
+  alloy:
+  grafana:

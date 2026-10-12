@@ -1,0 +1,40 @@
+groups:
+  - name: availability
+    rules:
+      - record: slo:burn_rate:5m
+        expr: 'sum(rate(http_requests_total{job="sample-api",route="/work",status_class="5xx"}[5m])) / sum(rate(http_requests_total{job="sample-api",route="/work",status_class=~"2xx|3xx|5xx"}[5m])) / 0.001 and sum(rate(http_requests_total{job="sample-api",route="/work",status_class=~"2xx|3xx|5xx"}[5m])) > 0'
+      - record: slo:burn_rate:30m
+        expr: 'sum(rate(http_requests_total{job="sample-api",route="/work",status_class="5xx"}[30m])) / sum(rate(http_requests_total{job="sample-api",route="/work",status_class=~"2xx|3xx|5xx"}[30m])) / 0.001 and sum(rate(http_requests_total{job="sample-api",route="/work",status_class=~"2xx|3xx|5xx"}[30m])) > 0'
+      - record: slo:burn_rate:1h
+        expr: 'sum(rate(http_requests_total{job="sample-api",route="/work",status_class="5xx"}[1h])) / sum(rate(http_requests_total{job="sample-api",route="/work",status_class=~"2xx|3xx|5xx"}[1h])) / 0.001 and sum(rate(http_requests_total{job="sample-api",route="/work",status_class=~"2xx|3xx|5xx"}[1h])) > 0'
+      - record: slo:burn_rate:6h
+        expr: 'sum(rate(http_requests_total{job="sample-api",route="/work",status_class="5xx"}[6h])) / sum(rate(http_requests_total{job="sample-api",route="/work",status_class=~"2xx|3xx|5xx"}[6h])) / 0.001 and sum(rate(http_requests_total{job="sample-api",route="/work",status_class=~"2xx|3xx|5xx"}[6h])) > 0'
+      - record: slo:availability:30d
+        expr: '1 - (sum(increase(http_requests_total{job="sample-api",route="/work",status_class="5xx"}[30d])) / sum(increase(http_requests_total{job="sample-api",route="/work",status_class=~"2xx|3xx|5xx"}[30d]))) and sum(increase(http_requests_total{job="sample-api",route="/work",status_class=~"2xx|3xx|5xx"}[30d])) > 0'
+      - record: slo:budget_remaining:30d
+        expr: '1 - (1 - slo:availability:30d) / 0.001'
+      - alert: AvailabilityBurnFast
+        expr: 'slo:burn_rate:1h > 14.4 and slo:burn_rate:5m > 14.4'
+        labels:
+          service: sample-api
+          severity: page
+        annotations:
+          summary: Availability error budget burning above 14.4x
+          runbook_url: 'http://localhost:3000/d/sample-api/availability?viewPanel=9'
+      - alert: AvailabilityBurnSlow
+        expr: 'slo:burn_rate:6h > 6 and slo:burn_rate:30m > 6'
+        labels:
+          service: sample-api
+          severity: ticket
+        annotations:
+          summary: Availability error budget burning above 6x
+          runbook_url: 'http://localhost:3000/d/sample-api/availability?viewPanel=9'
+      - alert: ApiScrapeUnavailable
+        expr: 'up{job="sample-api"} == 0 or absent(up{job="sample-api"})'
+        for: 1m
+        labels:
+          service: sample-api
+          severity: page
+        annotations:
+          summary: API cannot be scraped; request SLI may be incomplete
+          runbook_url: 'http://localhost:3000/d/sample-api/availability?viewPanel=9'
